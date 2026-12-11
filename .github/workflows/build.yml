@@ -87,30 +87,16 @@ jobs:
           chmod +x android/gradlew
           grep -n "applicationId\|namespace" android/app/build.gradle* || true
 
+      # file_picker and other plugins need compileSdk 36 or higher.
+      - name: Raise compileSdk to 36
+        run: |
+          cd "$PROJECT_DIR"
+          sed -i -E 's/compileSdk(Version)? *= *flutter\.compileSdkVersion/compileSdk = 36/' android/app/build.gradle*
+          grep -n "compileSdk" android/app/build.gradle* || true
+
       - name: Install dependencies
         run: |
           cd "$PROJECT_DIR"
           flutter pub get
 
-      # Analyze is informational only; real errors will show in the build step.
-      - name: Analyze source
-        continue-on-error: true
-        run: |
-          cd "$PROJECT_DIR"
-          flutter analyze --no-fatal-infos --no-fatal-warnings
-
-      - name: Build release APK
-        run: |
-          cd "$PROJECT_DIR"
-          flutter build apk --release
-          mkdir -p "$GITHUB_WORKSPACE/out"
-          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/out/AlphaX-Music-2.1.apk"
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: AlphaX-Music-2.1-APK
-          path: out/AlphaX-Music-2.1.apk
-          if-no-files-found: error
-          retention-days: 14
-          
+      # Analy
