@@ -88,11 +88,28 @@ jobs:
           grep -n "applicationId\|namespace" android/app/build.gradle* || true
 
       # file_picker and other plugins need compileSdk 36 or higher.
+      # Step 1: set the app's own compileSdk to 36 (works for both Groovy and Kotlin DSL).
+      # Step 2: force every plugin/subproject to compileSdk 36 from the root Gradle file.
       - name: Raise compileSdk to 36
         run: |
-          cd "$PROJECT_DIR"
-          sed -i -E 's/compileSdk(Version)? *= *flutter\.compileSdkVersion/compileSdk = 36/' android/app/build.gradle*
-          grep -n "compileSdk" android/app/build.gradle* || true
+          cd "$PROJECT_DIR/android"
+          sed -i -E 's/compileSdk.*/compileSdk = 36/' app/build.gradle*
+          grep -n "compileSdk" app/build.gradle* || true
+          if [ -f build.gradle.kts ]; then
+            cat > /tmp/hdr.kts << 'EOK'
+          subprojects {
+              afterEvaluate {
+                  val ext = extensions.findByName("android")
+                  if (ext != null) {
+                      ext.javaClass.getMethod("setCompileSdkVersion", Int::class.javaPrimitiveType).invoke(ext, 36)
+                  }
+              }
+          }
+          EOK
+            cp build.gradle.kts /tmp/root.kts.bak
+            { cat /tmp/hdr.kts; cat /tmp/root.kts.bak; } > build.gradle.kts
+            echo "Patched root build.gradle.kts"
+          fi
 
       - name: Install dependencies
         run: |
