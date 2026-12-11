@@ -20,6 +20,19 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      # If the project was uploaded as a .zip file into the repo, unzip it first.
+      - name: Unzip project if uploaded as zip
+        run: |
+          if [ -z "$(find . -name pubspec.yaml -not -path '*/.*' | head -n 1)" ]; then
+            for z in ./*.zip; do
+              if [ -f "$z" ]; then
+                unzip -oq "$z" -d .
+                echo "Unzipped $z"
+              fi
+            done
+          fi
+          exit 0
+
       # Finds pubspec.yaml wherever it is (repo root OR inside a sub-folder such as
       # AlphaX-Music-Flutter/) and prints a clear message if the project files are missing.
       - name: Find Flutter project
@@ -100,3 +113,4 @@ jobs:
           path: out/AlphaX-Music-2.1.apk
           if-no-files-found: error
           retention-days: 14
+          
