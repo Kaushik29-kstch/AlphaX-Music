@@ -99,4 +99,24 @@ jobs:
           cd "$PROJECT_DIR"
           flutter pub get
 
-      # Analy
+      # Analyze is informational only; real errors will show in the build step.
+      - name: Analyze source
+        continue-on-error: true
+        run: |
+          cd "$PROJECT_DIR"
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build release APK
+        run: |
+          cd "$PROJECT_DIR"
+          flutter build apk --release
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/out/AlphaX-Music-2.1.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlphaX-Music-2.1-APK
+          path: out/AlphaX-Music-2.1.apk
+          if-no-files-found: error
+          retention-days: 14
